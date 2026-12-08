@@ -66,6 +66,8 @@ NUM_PHY_Q = 9
 NUM_Q = 5
 NUM_ANC = 4
 
+NUM_CIRC = 243
+
 # state preparation
 # in this example code, epsilon ( = epsilon_ini) which is a parameter in the initial mixed state to be distilled. is defined by
 # epsilon = (1 - np.cos( delta )) / np.sqrt(6), where delta =  PHI - phi
@@ -261,7 +263,7 @@ def calculate_accept_rate_and_error_rate(shots, reps, accept_counts_list, error_
 # Add this method to the module, 20261204
 # Use this method for backend = AerSimulator(method="statevector")
 
-def calculate_accept_probs_and_error_probs_method_statevector(fin_state):
+def calculate_accept_probs_and_error_probs_method_statevector(i, fin_state, phi_angles, accept_probs_list, error_probs_list):
     
     # For beckend=Aersimulator(method="statevector"), there is no measurement of physical qubits
     # then, the final state created by the circuit is not projected to a specified code space.
@@ -288,18 +290,20 @@ def calculate_accept_probs_and_error_probs_method_statevector(fin_state):
             if np.isclose(accept_probability, 0.0, atol=1e-8) == True:
                 break
     
-            accept_probabilities[idx] += accept_probability
-            error_probabilities[idx] += np.absolute(fin_state_dict["000000001"]) ** 2 / accept_probability
+            accept_probs_list[i] += accept_probability
+            error_probs_list[i] += np.absolute(fin_state_dict["000000001"]) ** 2 / accept_probability
 
         else:
 
-            accept_probabilities[idx] += 0.0
-            error_probabilities[idx] += 0.0
+            accept_probs_list[i] += 0.0
+            error_probs_list[i] += 0.0
 
         # Confirm that accept_counts is equal to accept_counts_check
 
-    assert len(accept_probabilities) == len(phi_list)
-    assert len(error_probabilities) == len(phi_list)
+    assert len(accept_probs_list) == len(phi_angles)
+    assert len(error_probs_list) == len(phi_angles)
+
+    return accept_probs_list, error_probs_list
 
 def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_probs):
 
