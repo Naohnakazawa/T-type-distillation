@@ -257,4 +257,55 @@ def calculate_accept_rate_and_error_rate(shots, reps, accept_counts_list, error_
 
     return accept_rates, error_rates
 
+
+# Add this method to the module, 20261204
+# Use this method for backend = AerSimulator(method="statevector")
+
+def calculate_accept_probs_and_error_probs_method_statevector(fin_state):
+    
+    # For beckend=Aersimulator(method="statevector"), there is no measurement of physical qubits
+    # then, the final state created by the circuit is not projected to a specified code space.
+
+    assert fin_state.is_valid() == True
+    assert np.isclose(fin_state.purity(), 1.0) == True
+        
+    fin_state_dict = fin_state.to_dict()
+    fin_state_dict_keys_list = fin_state_dict.keys()
+    fin_state_dict_values_list = fin_state_dict.values()
+
+    # assert len(fin_state_dict_keys_list) == 2 ** NUM_PHY_Q
+    # assert len(fin_state_dict_values_list) == 2 ** NUM_PHY_Q
+
+    assert "000000000" in fin_state_dict_keys_list
+    assert "000000001" in fin_state_dict_keys_list
+
+    for kdx, all_string in enumerate(fin_state_dict_keys_list):
+
+        if all_string[:8] == "00000000":
+            
+            accept_probability = np.absolute(fin_state_dict["000000000"]) ** 2 + np.absolute(fin_state_dict["000000001"]) ** 2
+
+            if np.isclose(accept_probability, 0.0, atol=1e-8) == True:
+                break
+    
+            accept_probabilities[idx] += accept_probability
+            error_probabilities[idx] += np.absolute(fin_state_dict["000000001"]) ** 2 / accept_probability
+
+        else:
+
+            accept_probabilities[idx] += 0.0
+            error_probabilities[idx] += 0.0
+
+        # Confirm that accept_counts is equal to accept_counts_check
+
+    assert len(accept_probabilities) == len(phi_list)
+    assert len(error_probabilities) == len(phi_list)
+
+def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_probs):
+
+    accept_rates = [(value / NUM_CIRC) for value in accept_probs] 
+    error_rates = [(value / NUM_CIRC) for value in error_probs]
+
+    return accept_rates, error_rates
+
 # end definition of functions
