@@ -66,6 +66,8 @@ NUM_PHY_Q = 9
 NUM_Q = 5
 NUM_ANC = 4
 
+NUM_CIRC = 243
+
 # state preparation
 # in this example code, epsilon ( = epsilon_ini) which is a parameter in the initial mixed state to be distilled. is defined by
 # epsilon = (1 - np.cos( delta )) / np.sqrt(6), where delta =  PHI - phi
@@ -254,6 +256,85 @@ def calculate_accept_rate_and_error_rate(shots, reps, accept_counts_list, error_
     for kdx, value_ in enumerate(error_counts_list):
         rate_ = value_ / accept_counts_list[kdx]
         error_rates[kdx] = rate_
+
+    return accept_rates, error_rates
+
+# Add this method to the module, 20261210, for branch beta2
+# Use this method for backend = AerSimulator(method="statevector")
+# For beckend=Aersimulator(method="statevector"), there is no measurement of physical qubits
+# then, the final state created by the circuit is not projected to a specified code space.
+
+def calculate_accept_probs_method_statevector(kdx, fin_state, accept_probs_list): # Statevector()
+
+    # this function is used in the do loog of NUM_CIRC circuits prepared for the dephasing operation
+    # kdx : the index of the angle phi
+    # fin_state : Statevector instance
+    # accept_probs_list :
+    
+    # consider a post selection for the finial state to be projected to the state with the syndrome, "0000".
+    # namely, this method defines the probability of the acceptance, the outcome of parity check = "0000"
+
+    assert fin_state.is_valid() == True
+    assert np.isclose(fin_state.purity(), 1.0) == True
+    
+    fin_state_synd_probs_list = fin_state.probabilities([5,6,7,8])
+    
+    assert len(fin_state_synd_probs_list) == 2 ** NUM_ANC
+
+    for k, value in enumerate(fin_state_synd_probs_list):
+
+        if k == 0:
+            accept_probs_list[kdx] += value
+
+        else:
+            pass
+    
+# the following method prepare the state after the parity check measurement, probabilites of which are evaluated 
+# in the method "calculate_accept_probs_method_statevector()"
+
+def calculate_error_probs_method_statevector(kdx, fin_state, error_probs_list, accept_probs_list_check): # Statevector()
+
+    # this function is used in the do loog of NUM_CIRC circuits prepared for the dephasing operation
+    # kdx : the index of the angle phi
+    # fin_state : Statevector instance
+    # accept_probs_list :
+
+    assert fin_state.is_valid() == True
+    assert np.isclose(fin_state.purity(), 1.0) == True
+
+    fin_state_dict = fin_state.to_dict()
+
+    for all_bit_string, value in fin_state_dict.items():
+
+        if all_bit_string == "000000000":
+            data_state_0 = np.abs(value)
+                
+        elif all_bit_string == "000000001":
+            data_state_1 = np.abs(value)
+
+        else:
+            pass
+
+    accept_probability  = data_state_0 ** 2 + data_state_1 ** 2 # this value depends on the cicuit
+        
+    error_probability = data_state_1 **2 
+    
+    accept_probs_list_check[kdx] += accept_probability
+    error_probs_list[kdx] += error_probability
+    
+def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_probs): # Statevector()
+
+    accept_rates = [(value / NUM_CIRC) for value in accept_probs]
+    
+    pre_error_rates = [0. for error_prob in error_probs]
+    
+    for idx, error_prob in enumerate(error_probs):
+        
+        accept_prob = accept_rates[idx]
+        pre_error_rate = error_prob / accept_prob
+        pre_error_rates[idx] += pre_error_rate 
+    
+    error_rates = [(value / NUM_CIRC) for value in pre_error_rates]
 
     return accept_rates, error_rates
 
