@@ -330,7 +330,7 @@ def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_
     
     for idx, error_prob in enumerate(error_probs):
         
-        accept_prob = accept_probs[idx]
+        accept_prob = accept_rates[idx]
         pre_error_rate = error_prob / accept_prob
         pre_error_rates[idx] += pre_error_rate 
     
