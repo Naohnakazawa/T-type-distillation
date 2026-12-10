@@ -259,56 +259,82 @@ def calculate_accept_rate_and_error_rate(shots, reps, accept_counts_list, error_
 
     return accept_rates, error_rates
 
-
-# Add this method to the module, 20261204
+# Add this method to the module, 20261210, for branch beta2
 # Use this method for backend = AerSimulator(method="statevector")
+# For beckend=Aersimulator(method="statevector"), there is no measurement of physical qubits
+# then, the final state created by the circuit is not projected to a specified code space.
 
-def calculate_accept_probs_and_error_probs_method_statevector(i, fin_state, phi_angles, accept_probs_list, error_probs_list):
+def calculate_accept_probs_method_statevector(kdx, fin_state, accept_probs_list): # Statevector()
+
+    # this function is used in the do loog of NUM_CIRC circuits prepared for the dephasing operation
+    # kdx : the index of the angle phi
+    # fin_state : Statevector instance
+    # accept_probs_list :
     
-    # For beckend=Aersimulator(method="statevector"), there is no measurement of physical qubits
-    # then, the final state created by the circuit is not projected to a specified code space.
+    # consider a post selection for the finial state to be projected to the state with the syndrome, "0000".
+    # namely, this method defines the probability of the acceptance, the outcome of parity check = "0000"
 
     assert fin_state.is_valid() == True
     assert np.isclose(fin_state.purity(), 1.0) == True
-        
-    fin_state_dict = fin_state.to_dict()
-    fin_state_dict_keys_list = fin_state_dict.keys()
-    fin_state_dict_values_list = fin_state_dict.values()
-
-    # assert len(fin_state_dict_keys_list) == 2 ** NUM_PHY_Q
-    # assert len(fin_state_dict_values_list) == 2 ** NUM_PHY_Q
-
-    assert "000000000" in fin_state_dict_keys_list
-    assert "000000001" in fin_state_dict_keys_list
-
-    for kdx, all_string in enumerate(fin_state_dict_keys_list):
-
-        if all_string[:8] == "00000000":
-            
-            accept_probability = np.absolute(fin_state_dict["000000000"]) ** 2 + np.absolute(fin_state_dict["000000001"]) ** 2
-
-            if np.isclose(accept_probability, 0.0, atol=1e-8) == True:
-                break
     
-            accept_probs_list[i] += accept_probability
-            error_probs_list[i] += np.absolute(fin_state_dict["000000001"]) ** 2 / accept_probability
+    fin_state_synd_probs_list = fin_state.probabilities([5,6,7,8])
+    
+    assert len(fin_state_synd_probs_list) == 2 ** NUM_ANC
+
+    for k, value in enumerate(fin_state_synd_probs_list):
+
+        if k == 0:
+            accept_probs_list[kdx] += value
 
         else:
+            pass
+    
+# the following method prepare the state after the parity check measurement, probabilites of which are evaluated 
+# in the method "calculate_accept_probs_method_statevector()"
 
-            accept_probs_list[i] += 0.0
-            error_probs_list[i] += 0.0
+def calculate_error_probs_method_statevector(kdx, fin_state, error_probs_list, accept_probs_list_check): # Statevector()
 
-        # Confirm that accept_counts is equal to accept_counts_check
+    # this function is used in the do loog of NUM_CIRC circuits prepared for the dephasing operation
+    # kdx : the index of the angle phi
+    # fin_state : Statevector instance
+    # accept_probs_list :
 
-    assert len(accept_probs_list) == len(phi_angles)
-    assert len(error_probs_list) == len(phi_angles)
+    assert fin_state.is_valid() == True
+    assert np.isclose(fin_state.purity(), 1.0) == True
 
-    return accept_probs_list, error_probs_list
+    fin_state_dict = fin_state.to_dict()
 
-def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_probs):
+    for all_bit_string, value in fin_state_dict.items():
 
-    accept_rates = [(value / NUM_CIRC) for value in accept_probs] 
-    error_rates = [(value / NUM_CIRC) for value in error_probs]
+        if all_bit_string == "000000000":
+            data_state_0 = np.abs(value)
+                
+        elif all_bit_string == "000000001":
+            data_state_1 = np.abs(value)
+
+        else:
+            pass
+
+    accept_probability  = data_state_0 ** 2 + data_state_1 ** 2 # this value depends on the cicuit
+        
+    error_probability = data_state_1 **2 
+    
+    accept_probs_list_check[kdx] += accept_probability
+    error_probs_list[kdx] += error_probability
+    
+def calculate_accept_rate_and_error_rate_method_statevector(accept_probs, error_probs): # Statevector()
+
+    accept_rates = [(value / NUM_CIRC) for value in accept_probs]
+    
+    pre_error_rates = [0. for error_prob in error_probs]
+    
+    for idx, error_prob in enumerate(error_probs):
+        
+        accept_prob = accept_probs[idx]
+        pre_error_rate = error_prob / accept_prob
+        pre_error_rates[idx] += pre_error_rate 
+    
+    error_rates = [(value / NUM_CIRC) for value in pre_error_rates]
 
     return accept_rates, error_rates
 
